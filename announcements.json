@@ -26,6 +26,20 @@
       "subsection": "",
       "link": "https://github.com/lsgzt/nextlecture-android/releases/latest",
       "active": true
+    },
+    {
+      "id": "end-semester-exam-date-sheet-2026-12",
+      "title": "📚 End Semester Examination Date Sheet",
+      "message": "**Chemistry Group:**\n\n7 Dec 2026 — Mathematics — 1:00 PM–4:00 PM\n9 Dec 2026 — English — 1:00 PM–4:00 PM\n11 Dec 2026 — Chemistry — 1:00 PM–4:00 PM\n15 Dec 2026 — PPS — 1:00 PM–4:00 PM\n17 Dec 2026 — BEEE — 1:00 PM–4:00 PM\n\n**Physics Group:**\n\nPlease check your datesheet on the [official GNDEC datesheet page](https://academics.gndec.ac.in/datesheet/).",
+      "publishedAt": "2026-12-04T17:49:37+05:30",
+      "type": "notice",
+      "for": "all",
+      "branch": "all",
+      "section": "",
+      "subsection": "",
+      "link": "https://academics.gndec.ac.in/datesheet/",
+      "active": true,
+      "exam_mode": "on"
     }
   ]
 }
