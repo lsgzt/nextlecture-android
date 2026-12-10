@@ -32,6 +32,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -44,11 +45,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.gndec.timetable.ui.motion.pressFeedback
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
 import org.json.JSONObject
 import java.util.Locale
 
@@ -58,8 +58,16 @@ private data class PreviousYearPaper(
     val title: String,
     val fileName: String,
     val pdfUrl: String,
-    val downloadUrl: String
+    val downloadUrl: String,
+    /** Lowercased title/fileName/session for phrase search */
+    val haystack: String,
+    /** Hyphen/space/underscore stripped for course-code matching (HSMC101 ≡ HSMC-101) */
+    val compact: String
 )
+
+/** Strip separators so HSMC-101, HSMC_101, HSMC 101, HSMC101 all match. */
+private fun compactKey(value: String): String =
+    value.lowercase(Locale.ROOT).replace(Regex("[-_.\\s·]+"), "")
 
 private fun loadPreviousYearPapers(context: Context): List<PreviousYearPaper> = runCatching {
     val json = context.assets.open("previous_year_papers.json")
@@ -69,19 +77,39 @@ private fun loadPreviousYearPapers(context: Context): List<PreviousYearPaper> = 
     buildList(array.length()) {
         for (index in 0 until array.length()) {
             val item = array.getJSONObject(index)
+            val title = item.optString("title")
+            val fileName = item.optString("fileName")
+            val session = item.optString("session")
+            val haystack = "$title\n$fileName\n$session".lowercase(Locale.ROOT)
+            val compact = compactKey("$title $fileName $session")
             add(
                 PreviousYearPaper(
                     id = item.optString("id"),
-                    session = item.optString("session"),
-                    title = item.optString("title"),
-                    fileName = item.optString("fileName"),
+                    session = session,
+                    title = title,
+                    fileName = fileName,
                     pdfUrl = item.optString("pdfUrl"),
-                    downloadUrl = item.optString("downloadUrl")
+                    downloadUrl = item.optString("downloadUrl"),
+                    haystack = haystack,
+                    compact = compact
                 )
             )
         }
     }
 }.getOrDefault(emptyList())
+
+private fun filterPapers(papers: List<PreviousYearPaper>, query: String): List<PreviousYearPaper> {
+    val raw = query.trim().lowercase(Locale.ROOT)
+    if (raw.isEmpty()) return papers
+    val tokens = raw.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val compactQuery = compactKey(raw)
+    return papers.filter { paper ->
+        // Phrase / multi-word match on original text (sessions, titles)
+        tokens.all { token -> paper.haystack.contains(token) } ||
+            // Course-code style: ignore hyphens/spaces (HSMC101 ↔ HSMC-101)
+            (compactQuery.length >= 2 && paper.compact.contains(compactQuery))
+    }
+}
 
 @Composable
 fun PreviousYearPapersScreen(
@@ -93,17 +121,19 @@ fun PreviousYearPapersScreen(
         value = withContext(Dispatchers.IO) { loadPreviousYearPapers(context) }
     }
     var query by rememberSaveable { mutableStateOf("") }
-    val normalizedQuery = query.trim().lowercase(Locale.ROOT)
-    val filtered = if (normalizedQuery.isBlank()) {
-        papers
-    } else {
-        papers.filter { paper ->
-            paper.session.lowercase(Locale.ROOT).contains(normalizedQuery) ||
-                paper.title.lowercase(Locale.ROOT).contains(normalizedQuery) ||
-                paper.fileName.lowercase(Locale.ROOT).contains(normalizedQuery)
-        }
+    var debouncedQuery by remember { mutableStateOf("") }
+
+    // Debounce so we don't re-filter ~11k rows on every keystroke
+    LaunchedEffect(query) {
+        delay(140)
+        debouncedQuery = query
+    }
+
+    val filtered = remember(papers, debouncedQuery) {
+        filterPapers(papers, debouncedQuery)
     }
     val uriHandler = LocalUriHandler.current
+    val showingSearch = debouncedQuery.trim().isNotEmpty()
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().navigationBarsPadding()) {
@@ -158,7 +188,11 @@ fun PreviousYearPapersScreen(
                 ) {
                     item {
                         Text(
-                            if (normalizedQuery.isBlank()) "${papers.size} papers · newest exam sessions first" else "${filtered.size} matching papers",
+                            if (!showingSearch) {
+                                "${papers.size} papers · newest exam sessions first"
+                            } else {
+                                "${filtered.size} matching papers"
+                            },
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.padding(bottom = 3.dp)
