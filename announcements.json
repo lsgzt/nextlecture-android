@@ -2,16 +2,16 @@
   "version": 2,
   "announcements": [
     {
-      "id": "android-domain-status-2026-12-05",
-      "title": "⚠️ Important Android App and Attendance Update",
-      "message": "Dear users, I’m well aware of the ongoing issue with **updating the app** and **marking/checking your attendance**.\n\nThe issue is because the original NextLecture domain, [nextlecture.vercel.app](https://nextlecture.vercel.app), is temporarily down and is expected to start working normally from **10 December**.\n\n*Meanwhile, NextLecture is serving its services on an alternate domain:* [nextlecture-webapp.vercel.app](https://nextlecture-webapp.vercel.app)\n\nYou can **download or update the app** from the [alternate domain](https://nextlecture-webapp.vercel.app/); it should work smoothly. If you prefer to download or update the app from the [original domain](https://nextlecture.vercel.app/), please wait until **10 December**.",
-      "publishedAt": "2026-12-05T16:27:14+05:30",
-      "type": "urgent",
+      "id": "android-services-back-online-2026-12-11",
+      "title": "✅ All NextLecture Services Are Back Online",
+      "message": "All services are back online. Please **update your app** from [nextlecture.vercel.app/download](https://nextlecture.vercel.app/download).",
+      "publishedAt": "2026-12-11T06:55:21+05:30",
+      "type": "happy",
       "for": "android-app",
       "branch": "all",
       "section": "",
       "subsection": "",
-      "link": "",
+      "link": "https://nextlecture.vercel.app/download",
       "active": true
     },
     {
