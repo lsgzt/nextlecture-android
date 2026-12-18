@@ -73,10 +73,18 @@ private fun compactKey(value: String): String =
 /**
  * Remote catalog: the paper list lives in this repository as
  * docs/previous_year_papers.json. Editing that file on GitHub updates the app's
- * catalog without shipping a new APK — the app fetches this raw URL on launch.
+ * catalog without shipping a new APK — the app fetches it at runtime.
+ *
+ * Two equivalent sources are tried in order:
+ * 1. raw.githubusercontent.com — the fast CDN copy (occasionally lags a fresh
+ *    commit by a few minutes),
+ * 2. the GitHub contents API with `raw` accept-header — always current, and it
+ *    works unauthenticated for public repositories on the shared rate limit.
  */
-private const val PAPERS_JSON_URL =
-    "https://raw.githubusercontent.com/lsgzt/nextlecture-android/main/docs/previous_year_papers.json"
+private val PAPERS_JSON_SOURCES = listOf(
+    "https://raw.githubusercontent.com/lsgzt/nextlecture-android/main/docs/previous_year_papers.json",
+    "https://api.github.com/repos/lsgzt/nextlecture-android/contents/docs/previous_year_papers.json"
+)
 
 /** Disk cache location under the app's cache dir, so a cold start doesn't re-download. */
 private const val PAPERS_CACHE_FILE = "previous_year_papers.json"
@@ -126,18 +134,24 @@ private fun loadPreviousYearPapers(context: Context): PapersResult {
         val papers = parsePapers(cached.first)
         if (papers.isNotEmpty()) return PapersResult(papers, fromCache = true, offline = false)
     }
-    val downloaded = runCatching {
-        val connection = java.net.URL(PAPERS_JSON_URL).openConnection() as java.net.HttpURLConnection
-        connection.connectTimeout = 15_000
-        connection.readTimeout = 30_000
-        connection.setRequestProperty("Cache-Control", "no-cache")
-        try {
-            if (connection.responseCode !in 200..299) null else connection.inputStream.bufferedReader()
-                .use { it.readText() }
-        } finally {
-            connection.disconnect()
-        }
-    }.getOrNull()
+    val downloaded = PAPERS_JSON_SOURCES.asSequence().mapNotNull { source ->
+        runCatching {
+            val connection = java.net.URL(source).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 15_000
+            connection.readTimeout = 30_000
+            connection.setRequestProperty("Cache-Control", "no-cache")
+            // The contents-API source returns JSON-wrapped metadata unless asked for raw bytes.
+            if (source.contains("api.github.com")) {
+                connection.setRequestProperty("Accept", "application/vnd.github.raw+json")
+            }
+            try {
+                if (connection.responseCode !in 200..299) null
+                else connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull()
+    }.firstOrNull { !it.isNullOrBlank() }
     if (!downloaded.isNullOrBlank()) {
         val papers = parsePapers(downloaded)
         if (papers.isNotEmpty()) {
