@@ -63,6 +63,7 @@ fun MoreScreen(
     onOpenDownloads: () -> Unit,
     onOpenFacultyBirthdays: () -> Unit,
     onOpenPreviousYearPapers: () -> Unit,
+    onOpenEventTimeline: () -> Unit,
     onOpenVacantRooms: () -> Unit,
     onOpenFacultyMembers: () -> Unit,
     onOpenSettings: () -> Unit
@@ -110,6 +111,15 @@ fun MoreScreen(
                 modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(3)
             )
         }
+        item(key = "event-timeline") {
+            MoreCard(
+                title = "Event Timeline",
+                subtitle = "Academic calendar — exams, events and holidays, Jan to Jun 2027",
+                icon = Icons.Default.Timeline,
+                onClick = { view.hapticTick(); onOpenEventTimeline() },
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(4)
+            )
+        }
         item(key = "label-also") {
             MoreSectionLabel("ALSO IN THE APP")
         }
@@ -119,7 +129,7 @@ fun MoreScreen(
                 subtitle = "Free rooms right now, live from department timetables",
                 icon = Icons.Default.MeetingRoom,
                 onClick = { view.hapticTick(); onOpenVacantRooms() },
-                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(4)
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(5)
             )
         }
         item(key = "faculty") {
@@ -128,7 +138,7 @@ fun MoreScreen(
                 subtitle = "Every teacher, department and timetable",
                 icon = Icons.Default.Groups,
                 onClick = { view.hapticTick(); onOpenFacultyMembers() },
-                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(5)
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(6)
             )
         }
         item(key = "settings") {
@@ -137,7 +147,7 @@ fun MoreScreen(
                 subtitle = "Profile, theme, reminders and more",
                 icon = Icons.Default.Settings,
                 onClick = { view.hapticTick(); onOpenSettings() },
-                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(6)
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(7)
             )
         }
     }
