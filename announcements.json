@@ -15,16 +15,16 @@
       "active": true
     },
     {
-      "id": "end-semester-exam-date-sheet-2026-12",
-      "title": "📚 End Semester Examination Date Sheet",
-      "message": "**Chemistry Group:**\n\n7 Dec 2026 — Mathematics — 1:00 PM–4:00 PM\n9 Dec 2026 — English — 1:00 PM–4:00 PM\n11 Dec 2026 — Chemistry — 1:00 PM–4:00 PM\n15 Dec 2026 — PPS — 1:00 PM–4:00 PM\n17 Dec 2026 — BEEE — 1:00 PM–4:00 PM\n\n**Physics Group:**\n\nPlease check your datesheet on the [official GNDEC datesheet page](https://academics.gndec.ac.in/datesheet/).",
-      "publishedAt": "2026-12-04T17:49:37+05:30",
+      "id": "pps-practical-mse-2026-12",
+      "title": "📚 PPS Practical Date Sheet",
+      "message": "**PPS Practical:**\n\n22 Dec 2026 — MSE-1 — 9:00–11:00 AM (CSE)\n22 Dec 2026 — MSE-1 — 11:30 AM–1:30 PM (CE, ME, EE)\n22 Dec 2026 — MSE-1 — 2:00–4:00 PM (IT, ECE, RAI)\n23 Dec 2026 — MSE-2 — 9:00–11:00 AM (CSE)\n23 Dec 2026 — MSE-2 — 11:30 AM–1:30 PM (CE, ME, EE)\n23 Dec 2026 — MSE-2 — 2:00–4:00 PM (IT, ECE, RAI)",
+      "publishedAt": "2026-12-18T11:19:38+05:30",
       "type": "notice",
       "for": "all",
       "branch": "all",
       "section": "",
       "subsection": "",
-      "link": "https://academics.gndec.ac.in/datesheet/",
+      "link": "",
       "active": true,
       "exam_mode": "on"
     }
