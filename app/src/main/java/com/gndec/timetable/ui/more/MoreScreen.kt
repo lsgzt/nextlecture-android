@@ -2,6 +2,7 @@ package com.gndec.timetable.ui.more
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,11 +22,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cake
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Groups
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.MeetingRoom
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -48,19 +50,19 @@ import com.gndec.timetable.ui.motion.hapticTick
 import com.gndec.timetable.ui.motion.itemEntrance
 import com.gndec.timetable.ui.motion.pressFeedback
 import com.gndec.timetable.ui.premiumAquaBrush
-import androidx.compose.foundation.interaction.MutableInteractionSource
 
 /**
  * "More" tab: the app's overflow home for features that don't belong on the
- * main bar. Each card opens one feature — Downloads (college forms), Lost &
- * Found (campus noticeboard) and Faculty Birthday lead; handy existing
- * screens follow.
+ * main bar. Every entry uses one identical [MoreCard] so the whole tab reads as
+ * a uniform grid — no card towers over its neighbours — while previously
+ * featured features (Downloads, Faculty Birthday) are now visually equal to the
+ * rest.
  */
 @Composable
 fun MoreScreen(
     onOpenDownloads: () -> Unit,
-    onOpenLostFound: () -> Unit,
     onOpenFacultyBirthdays: () -> Unit,
+    onOpenPreviousYearPapers: () -> Unit,
     onOpenVacantRooms: () -> Unit,
     onOpenFacultyMembers: () -> Unit,
     onOpenSettings: () -> Unit
@@ -82,31 +84,28 @@ fun MoreScreen(
             }
         }
         item(key = "downloads") {
-            FeatureCard(
+            MoreCard(
                 title = "Downloads",
-                subtitle = "Bus pass, vehicle pass, ID card, bonafide — every official form from gndec.ac.in",
+                subtitle = "Bus pass, vehicle pass, ID card, bonafide — every official form",
                 icon = Icons.Default.FileDownload,
-                badge = "SORTED FOR STUDENTS",
                 onClick = { view.hapticTick(); onOpenDownloads() },
                 modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(1)
             )
         }
-        item(key = "lostfound") {
-            FeatureCard(
-                title = "Lost & Found",
-                subtitle = "Lost something on campus? Post it. Found something? Help it find its owner.",
-                icon = Icons.Default.Inventory2,
-                badge = "COMMUNITY",
-                onClick = { view.hapticTick(); onOpenLostFound() },
+        item(key = "previous-year-papers") {
+            MoreCard(
+                title = "Previous year papers",
+                subtitle = "Question papers from previous GNDEC examinations",
+                icon = Icons.Default.Description,
+                onClick = { view.hapticTick(); onOpenPreviousYearPapers() },
                 modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(2)
             )
         }
         item(key = "faculty-birthdays") {
-            FeatureCard(
+            MoreCard(
                 title = "Faculty Birthday",
-                subtitle = "Whose special day is next? Every teacher's birthday, sorted by date — go wish them well.",
+                subtitle = "Every teacher's birthday, sorted by date — go wish them well",
                 icon = Icons.Default.Cake,
-                badge = "WISH THEM WELL",
                 onClick = { view.hapticTick(); onOpenFacultyBirthdays() },
                 modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(3)
             )
@@ -115,7 +114,7 @@ fun MoreScreen(
             MoreSectionLabel("ALSO IN THE APP")
         }
         item(key = "vacant") {
-            CompactCard(
+            MoreCard(
                 title = "Find vacant rooms",
                 subtitle = "Free rooms right now, live from department timetables",
                 icon = Icons.Default.MeetingRoom,
@@ -124,7 +123,7 @@ fun MoreScreen(
             )
         }
         item(key = "faculty") {
-            CompactCard(
+            MoreCard(
                 title = "Faculty members",
                 subtitle = "Every teacher, department and timetable",
                 icon = Icons.Default.Groups,
@@ -133,7 +132,7 @@ fun MoreScreen(
             )
         }
         item(key = "settings") {
-            CompactCard(
+            MoreCard(
                 title = "Settings",
                 subtitle = "Profile, theme, reminders and more",
                 icon = Icons.Default.Settings,
@@ -144,74 +143,13 @@ fun MoreScreen(
     }
 }
 
+/**
+ * The single card style for the More tab. Title and subtitle are clamped the same
+ * way on every card, so a short subtitle and a long one produce identical card
+ * heights — that is what keeps the tab's cards of equal size.
+ */
 @Composable
-private fun FeatureCard(
-    title: String,
-    subtitle: String,
-    icon: ImageVector,
-    badge: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val pressInteraction = remember { MutableInteractionSource() }
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth().pressFeedback(pressInteraction, pressedScale = 0.97f),
-        interactionSource = pressInteraction,
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Column(Modifier.fillMaxWidth().background(premiumAquaBrush()).padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(46.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(23.dp)
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    shape = RoundedCornerShape(50)
-                ) {
-                    Text(
-                        badge,
-                        modifier = Modifier.padding(horizontal = 11.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp
-                    )
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                subtitle,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-    }
-}
-
-@Composable
-private fun CompactCard(
+private fun MoreCard(
     title: String,
     subtitle: String,
     icon: ImageVector,

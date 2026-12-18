@@ -47,7 +47,6 @@ import com.gndec.timetable.domain.ErpNotice
 import com.gndec.timetable.ui.more.MoreScreen
 import com.gndec.timetable.ui.notice.NoticeDetailScreen
 import com.gndec.timetable.ui.notice.NoticeScreen
-import com.gndec.timetable.ui.lostfound.LostFoundScreen
 import com.gndec.timetable.ui.profile.ProfileScreen
 import com.gndec.timetable.ui.search.SearchScreen
 import com.gndec.timetable.ui.settings.SettingsScreen
@@ -364,8 +363,8 @@ class MainActivity : ComponentActivity() {
                                     composable("more") {
                                         MoreScreen(
                                             onOpenDownloads = { navigate("downloads") },
-                                            onOpenLostFound = { navigate("lost_found") },
                                             onOpenFacultyBirthdays = { navigate("faculty_birthdays") },
+                                            onOpenPreviousYearPapers = { navigate("previous_year_papers") },
                                             onOpenVacantRooms = { navigate("vacant_rooms") },
                                             onOpenFacultyMembers = { navigate("faculty_members") },
                                             onOpenSettings = { navigate("settings") }
@@ -373,12 +372,6 @@ class MainActivity : ComponentActivity() {
                                     }
                                     composable("downloads") {
                                         DownloadsScreen(
-                                            container = container,
-                                            onBack = { nav.popBackStack() }
-                                        )
-                                    }
-                                    composable("lost_found") {
-                                        LostFoundScreen(
                                             container = container,
                                             onBack = { nav.popBackStack() }
                                         )

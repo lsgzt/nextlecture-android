@@ -373,13 +373,6 @@ private val QuickActions = listOf(
         hint = "Bus pass, vehicle pass and every official form"
     ),
     QuickAction(
-        "lostfound",
-        "Lost & Found",
-        "lost_found",
-        listOf("lost", "found", "lostandfound", "lostitem", "founditem", "lostfound", "missing", "mislaid"),
-        hint = "Campus lost & found noticeboard"
-    ),
-    QuickAction(
         "faculty",
         "Faculty members",
         "faculty_members",
