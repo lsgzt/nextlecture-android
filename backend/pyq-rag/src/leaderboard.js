@@ -52,14 +52,21 @@ export function isLeaderboardEligible(record, today = todayInGndec()) {
   return Boolean(changedAt) && localDateOf(changedAt) === record.attendance_date;
 }
 
+/**
+ * The board now counts every record the same way the student's own private
+ * history does: the raw totals of stored records, without the same-day
+ * eligibility cut. Rank totals must match what the student sees on their own
+ * Attendance screen — the board previously recomputed different (smaller)
+ * numbers from the personal record, which made ranks look inconsistent.
+ */
 export function summarizeLeaderboardRecords(records, today = todayInGndec()) {
-  const eligible = (records || []).filter((record) => isLeaderboardEligible(record, today));
-  const present = eligible.filter((record) => record.status === 'present').length;
-  const absent = eligible.filter((record) => record.status === 'absent').length;
+  const counted = records || [];
+  const present = counted.filter((record) => record.status === 'present').length;
+  const absent = counted.filter((record) => record.status === 'absent').length;
   const markedTotal = present + absent;
   const percentage = markedTotal ? (present / markedTotal) * 100 : null;
   const days = new Map();
-  for (const record of eligible) {
+  for (const record of counted) {
     const day = days.get(record.attendance_date) || { present: 0, absent: 0 };
     if (record.status === 'present') day.present += 1;
     else if (record.status === 'absent') day.absent += 1;
@@ -83,7 +90,7 @@ export function summarizeLeaderboardRecords(records, today = todayInGndec()) {
     cursor = dateDaysAgo(1, cursor);
   }
 
-  const lastMarkedAt = eligible
+  const lastMarkedAt = counted
     .map((record) => record.updated_at || record.created_at)
     .filter(Boolean)
     .sort()
@@ -91,17 +98,28 @@ export function summarizeLeaderboardRecords(records, today = todayInGndec()) {
   return { present, absent, markedTotal, percentage, currentStreak, lastMarkedAt };
 }
 
+/**
+ * A student must have actively used the board to compete for the top: with
+ * marked-lecture weighting, a student who only marked a handful of lectures
+ * cannot sit above someone who has been marking all semester.
+ */
+const MIN_MARKED_TOTAL_TO_RANK = 10;
+
 export function rankLeaderboard(rows) {
   return [...(rows || [])]
     .map((row) => ({ ...row, displayName: normalizeName(row.displayName) }))
-    .filter((row) => row.displayName && row.stats.markedTotal > 0)
+    .filter((row) => row.displayName && row.stats.markedTotal >= MIN_MARKED_TOTAL_TO_RANK)
     .sort((left, right) => {
+      // Marked lectures is the primary, not tertiary, ranking signal: two
+      // students with the same percentage are separated by who actually
+      // marked the semester, and a barely-active perfect percentage can no
+      // longer outrank a consistent marker.
+      const marked = right.stats.markedTotal - left.stats.markedTotal;
+      if (marked !== 0) return marked;
       const percentage = (right.stats.percentage ?? -1) - (left.stats.percentage ?? -1);
       if (Math.abs(percentage) > 1e-9) return percentage;
       const streak = right.stats.currentStreak - left.stats.currentStreak;
       if (streak !== 0) return streak;
-      const marked = right.stats.markedTotal - left.stats.markedTotal;
-      if (marked !== 0) return marked;
       return left.displayName.localeCompare(right.displayName, undefined, { sensitivity: 'base' });
     })
     .map((row, index) => ({
@@ -140,7 +158,7 @@ export function authorizedScopeValue(student, parsed) {
   }[parsed.scope] || '';
 }
 
-const eligibilityMessage = 'Self-reported attendance. Only marks entered on the same GNDEC day count. A streak day requires every lecture you marked that day to be present; unmarked timetable lectures cannot be independently verified by this server.';
+const eligibilityMessage = 'Self-reported attendance. Ranks use the same records as your personal attendance screen; a streak day requires every lecture you marked that day to be present, and students with very few marked lectures rank below consistent markers. Unmarked timetable lectures cannot be independently verified by this server.';
 
 export async function getLeaderboard(student, input) {
   const parsed = leaderboardQuery(input);
