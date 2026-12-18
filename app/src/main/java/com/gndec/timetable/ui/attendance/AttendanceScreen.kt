@@ -37,6 +37,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,6 +67,7 @@ import com.gndec.timetable.data.db.TimetableSnapshotEntity
 import com.gndec.timetable.data.prefs.AppSettings
 import com.gndec.timetable.domain.AppContainer
 import com.gndec.timetable.domain.AttendanceManager
+import com.gndec.timetable.domain.Semesters
 import com.gndec.timetable.net.AttendanceRecord
 import com.gndec.timetable.net.AttendanceResponse
 import com.gndec.timetable.net.LeaderboardResponse
@@ -103,6 +105,7 @@ fun AttendanceScreen(
     var calendarMonth by remember { mutableStateOf(YearMonth.from(today)) }
     var fullCalendarOpen by remember { mutableStateOf(false) }
     var target by remember { mutableFloatStateOf(75f) }
+    var selectedSemester by remember { mutableStateOf(Semesters.current(today)) }
     var response by remember { mutableStateOf<AttendanceResponse?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -131,7 +134,11 @@ fun AttendanceScreen(
             activeGroup = cfg.studentSubsection.ifBlank { cfg.group.orEmpty() }
             lectures = if (activeGroup.isBlank()) emptyList() else container.db.lectureDao().getForGroup(activeGroup)
             container.refreshManager.ensureCurrentWeekSnapshots(activeGroup)
-            container.attendanceManager.load(today.minusDays(365), today, target.toDouble())
+            // Semester-scoped load: the selected semester's window decides which
+            // marks feed the summary, so semester 2 starts counting from zero
+            // while semester 1 marks remain readable by switching the picker.
+            val (from, to) = Semesters.loadRange(selectedSemester, today)
+            container.attendanceManager.load(from, to, target.toDouble())
         }.onSuccess { loaded -> response = loaded }
             .onFailure { error = it.message ?: "Could not load attendance from the server" }
         loading = false
@@ -159,11 +166,16 @@ fun AttendanceScreen(
         reloadNow()
     }
 
+    // Semester switch: refetch the window's marks without re-reading settings.
+    LaunchedEffect(selectedSemester) {
+        if (response != null) reloadNow()
+    }
+
     LaunchedEffect(leaderboardScope) {
         reloadLeaderboardNow()
     }
 
-    LaunchedEffect(activeGroup, selectedDate) {
+    LaunchedEffect(selectedSemester, activeGroup, selectedDate) {
         snapshotLectures = if (activeGroup.isBlank()) {
             emptyList()
         } else {
@@ -188,6 +200,17 @@ fun AttendanceScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item { PremiumPageHeader("Attendance", "Your server-synced lecture record", onBack = onBack) }
+            item(key = "semester-picker") {
+                SemesterPicker(
+                    selected = selectedSemester,
+                    currentSemester = Semesters.current(today),
+                    onSelect = { semester ->
+                        if (semester.label != selectedSemester.label) {
+                            selectedSemester = semester
+                        }
+                    }
+                )
+            }
             item {
                 AttendanceSummaryCard(
                     response = response,
@@ -372,6 +395,67 @@ fun AttendanceScreen(
             )
         }
     }
+}
+
+@Composable
+private fun SemesterPicker(
+    selected: Semesters.Semester,
+    currentSemester: Semesters.Semester,
+    onSelect: (Semesters.Semester) -> Unit
+) {
+    val semesters = remember { listOf(Semesters.FIRST, Semesters.SECOND) }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        semesters.forEach { semester ->
+            val isSelected = semester.label == selected.label
+            val isCurrent = semester.label == currentSemester.label
+            val press = remember { MutableInteractionSource() }
+            Card(
+                onClick = { onSelect(semester) },
+                modifier = Modifier.weight(1f).pressFeedback(press, pressedScale = 0.97f),
+                interactionSource = press,
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                ),
+                shape = RoundedCornerShape(14.dp),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)
+                    else MaterialTheme.colorScheme.outlineVariant
+                ),
+                elevation = CardDefaults.cardElevation(0.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        semester.label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
+                    )
+                    if (isCurrent) {
+                        Spacer(Modifier.width(6.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(50)
+                        ) {
+                            Text(
+                                "running",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(4.dp))
 }
 
 @Composable

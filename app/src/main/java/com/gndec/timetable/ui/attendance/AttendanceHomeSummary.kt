@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gndec.timetable.domain.AppContainer
+import com.gndec.timetable.domain.Semesters
 import com.gndec.timetable.net.AttendanceResponse
 import com.gndec.timetable.ui.motion.Motion
 import com.gndec.timetable.ui.motion.motionTween
@@ -47,10 +48,11 @@ import kotlinx.coroutines.flow.first
 import java.time.LocalDate
 
 /**
- * How far back the overall figure reaches. Matches the range the Attendance
- * screen loads, so the ring on Home agrees with the number shown there.
+ * The overall figure counts the RUNNING semester only, using the same window
+ * [Semesters.loadRange] gives the Attendance screen, so the ring on Home
+ * always agrees with the number shown there — and restarts from zero when a
+ * new semester begins.
  */
-private const val OVERALL_LOOKBACK_DAYS = 365L
 
 private const val WEEK_DAYS = 7
 
@@ -76,7 +78,7 @@ fun rememberAttendanceHomeState(container: AppContainer): AttendanceHomeState {
             val target = container.settings.flow.first().attendanceTarget
             AttendanceHomeState.Ready(
                 response = container.attendanceManager.load(
-                    today.minusDays(OVERALL_LOOKBACK_DAYS),
+                    Semesters.loadRange(Semesters.current(today), today).first,
                     today,
                     target.toDouble()
                 ),

@@ -2,6 +2,15 @@ import { z } from 'zod';
 import { getDb } from './db.js';
 
 const GNDEC_TIME_ZONE = 'Asia/Kolkata';
+
+/**
+ * Even semester 2026-27 starts on the college's official first teaching day,
+ * 2027-01-07. The board competes within the RUNNING semester only — the same
+ * window the Android app's personal Attendance screen counts — so everyone
+ * restarts from zero together when a new semester begins.
+ */
+const SECOND_SEMESTER_START = '2027-01-07';
+
 const scopeSchema = z.enum(['subsection', 'section', 'branch', 'all']);
 const valueSchema = z.string().trim().max(80).default('');
 const leaderboardQuerySchema = z.object({
@@ -198,11 +207,14 @@ export async function getLeaderboard(student, input) {
   }
 
   const studentIds = students.map((candidate) => candidate.id);
+  // Semester-scoped window: the running semester's first day, or a 365-day
+  // lookback while semester 1 is still running.
+  const semesterStart = todayInGndec() >= SECOND_SEMESTER_START ? SECOND_SEMESTER_START : dateDaysAgo(365);
   const recordResult = await db
     .from('attendance_records')
     .select('student_id,attendance_date,lecture_key,status,created_at,updated_at')
     .in('student_id', studentIds)
-    .gte('attendance_date', dateDaysAgo(365))
+    .gte('attendance_date', semesterStart)
     .lte('attendance_date', todayInGndec())
     .order('attendance_date', { ascending: true })
     .limit(50000);
