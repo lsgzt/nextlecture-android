@@ -108,6 +108,8 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
     var manualSection by remember(settings.studentSection) { mutableStateOf(settings.studentSection) }
     var manualSubsection by remember(settings.studentSubsection) { mutableStateOf(settings.studentSubsection) }
     var savedMessage by remember { mutableStateOf<String?>(null) }
+    var urnEditing by remember { mutableStateOf(false) }
+    var urnDraft by remember(settings.urn) { mutableStateOf(settings.urn) }
     // Academic-year editing (2nd/3rd/4th year group re-pick lives here too).
     var yearEditing by remember { mutableStateOf(false) }
     var catalogGroups by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -290,6 +292,7 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
                         mentorMobile = settings.mentorMobile,
                         mentorVenue = settings.mentorVenue,
                         classCoordinator = settings.classCoordinator,
+                        urn = settings.urn,
                         collegeEmail = collegeEmail(settings.studentName, settings.rollNumber),
                         onCopyCrn = {
                             if (settings.rollNumber.isNotBlank()) {
@@ -306,6 +309,13 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
                                 savedMessage = if (settings.academicYear >= 2) "URN copied" else "Registration number copied"
                             }
                         },
+                        onCopyUrn = {
+                            if (settings.urn.isNotBlank()) {
+                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("URN (University Roll Number)", settings.urn))
+                                savedMessage = "URN copied"
+                            }
+                        },
                         onCopyMentorMobile = {
                             if (settings.mentorMobile.isNotBlank()) {
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -319,6 +329,21 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
                                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                                 clipboard.setPrimaryClip(ClipData.newPlainText("College email", email))
                                 savedMessage = "College email copied"
+                            }
+                        }
+                    )
+                }
+                item(key = "urn-editor") {
+                    UrnEditorCard(
+                        urn = urnDraft,
+                        expanded = urnEditing,
+                        onToggle = { urnEditing = !urnEditing },
+                        onUrn = { urnDraft = it },
+                        onSave = {
+                            scope.launch {
+                                container.settings.setUrn(urnDraft)
+                                urnEditing = false
+                                savedMessage = if (urnDraft.isBlank()) "URN removed from this device" else "URN saved on this device"
                             }
                         }
                     )
@@ -454,7 +479,7 @@ private fun collegeEmail(studentName: String, crn: String): String? {
 }
 
 @Composable
-private fun SavedProfileCard(academicYear: Int, name: String, branch: String, crn: String, registration: String, section: String, subsection: String, studentGroup: String, father: String, mother: String, mentor: String, mentorMobile: String, mentorVenue: String, classCoordinator: String, collegeEmail: String?, onCopyCrn: () -> Unit, onCopyRegistration: () -> Unit, onCopyMentorMobile: () -> Unit, onCopyEmail: () -> Unit) {
+private fun SavedProfileCard(academicYear: Int, name: String, branch: String, crn: String, registration: String, section: String, subsection: String, studentGroup: String, father: String, mother: String, mentor: String, mentorMobile: String, mentorVenue: String, classCoordinator: String, urn: String, collegeEmail: String?, onCopyCrn: () -> Unit, onCopyRegistration: () -> Unit, onCopyUrn: () -> Unit, onCopyMentorMobile: () -> Unit, onCopyEmail: () -> Unit) {
     Card(Modifier.fillMaxWidth().padding(horizontal = 20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(0.dp)) {
         Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             Text("SAVED STUDENT DETAILS", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -462,6 +487,7 @@ private fun SavedProfileCard(academicYear: Int, name: String, branch: String, cr
             Detail("Academic year", if (academicYear in 1..4) "${ordinalLabel(academicYear)} Year" else "Not set")
             Detail("Branch", branch.ifBlank { "Not added" })
             CopyableDetail("CRN (Class Roll Number)", crn.ifBlank { "Not added" }, onCopyCrn)
+            if (urn.isNotBlank()) CopyableDetail("URN (University Roll Number)", urn, onCopyUrn)
             if (registration.isNotBlank()) CopyableDetail(
                 if (academicYear >= 2) "URN (University Roll Number)" else "Registration number",
                 registration,
@@ -476,6 +502,36 @@ private fun SavedProfileCard(academicYear: Int, name: String, branch: String, cr
             if (mentorMobile.isNotBlank()) CopyableDetail("Mentor mobile", mentorMobile, onCopyMentorMobile)
             if (mentorVenue.isNotBlank()) Detail("Mentor venue", mentorVenue)
             if (classCoordinator.isNotBlank()) Detail("Class coordinator", classCoordinator)
+        }
+    }
+}
+
+@Composable
+private fun UrnEditorCard(urn: String, expanded: Boolean, onToggle: () -> Unit, onUrn: (String) -> Unit, onSave: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(0.dp)
+    ) {
+        Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("UNIVERSITY ROLL NUMBER", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text(urn.ifBlank { "Not added" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(onClick = onToggle, contentPadding = PaddingValues(horizontal = 12.dp), shape = RoundedCornerShape(12.dp)) {
+                    Text(if (expanded) "Close" else "Add / edit")
+                }
+            }
+            if (expanded) {
+                Text("For first-year students whose URN is not available in the official app data. It stays only on this device.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Input("URN", urn, onUrn, keyboardType = androidx.compose.ui.text.input.KeyboardType.Number)
+                Button(onClick = onSave, modifier = Modifier.fillMaxWidth().height(48.dp), shape = RoundedCornerShape(14.dp)) {
+                    Text(if (urn.isBlank()) "Remove URN" else "Save URN", fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
 }

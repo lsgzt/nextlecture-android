@@ -47,6 +47,8 @@ data class AppSettings(
     val rollNumber: String = "",
     val branch: String = "",
     val registrationNumber: String = "",
+    /** University Roll Number entered by the student; kept only in local DataStore. */
+    val urn: String = "",
     val fatherName: String = "",
     val motherName: String = "",
     val mentorName: String = "",
@@ -157,6 +159,7 @@ class SettingsManager(private val context: Context) {
         val ROLL_NUMBER = stringPreferencesKey("roll_number")
         val BRANCH = stringPreferencesKey("branch")
         val REGISTRATION_NUMBER = stringPreferencesKey("registration_number")
+        val URN = stringPreferencesKey("urn")
         val FATHER_NAME = stringPreferencesKey("father_name")
         val MOTHER_NAME = stringPreferencesKey("mother_name")
         val MENTOR_NAME = stringPreferencesKey("mentor_name")
@@ -229,6 +232,7 @@ class SettingsManager(private val context: Context) {
             rollNumber = p[K.ROLL_NUMBER] ?: "",
             branch = p[K.BRANCH] ?: "",
             registrationNumber = p[K.REGISTRATION_NUMBER] ?: "",
+            urn = p[K.URN] ?: "",
             fatherName = p[K.FATHER_NAME] ?: "",
             motherName = p[K.MOTHER_NAME] ?: "",
             mentorName = p[K.MENTOR_NAME] ?: "",
@@ -311,6 +315,7 @@ class SettingsManager(private val context: Context) {
     suspend fun setRollNumber(value: String) = context.dataStore.edit { it[K.ROLL_NUMBER] = value.trim() }
     suspend fun setBranch(value: String) = context.dataStore.edit { it[K.BRANCH] = value.trim() }
     suspend fun setRegistrationNumber(value: String) = context.dataStore.edit { it[K.REGISTRATION_NUMBER] = value.trim() }
+    suspend fun setUrn(value: String) = context.dataStore.edit { it[K.URN] = value.trim() }
     suspend fun setMentorName(value: String) = context.dataStore.edit { it[K.MENTOR_NAME] = value.trim() }
     suspend fun setStudentSection(value: String) = context.dataStore.edit { it[K.STUDENT_SECTION] = value.trim() }
     suspend fun setStudentSubsection(value: String) = context.dataStore.edit { it[K.STUDENT_SUBSECTION] = value.trim() }

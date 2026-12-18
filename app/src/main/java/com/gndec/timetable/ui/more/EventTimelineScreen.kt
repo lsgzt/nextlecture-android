@@ -1,6 +1,5 @@
 package com.gndec.timetable.ui.more
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,9 +31,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -243,27 +244,48 @@ fun EventTimelineScreen(
                     )
                 }
 
-                timelineItems.forEachIndexed { index, item ->
-                    when (item) {
-                        is TimelineItem.Header -> item(key = "month-${item.month}") {
-                            Text(
-                                item.month,
-                                Modifier.padding(top = if (index <= 2) 0.dp else 14.dp, start = 4.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                        is TimelineItem.EventEntry -> {
-                            val event = item.event
-                            item(key = "event-${event.sortDate}-${event.title}") {
-                                TimelineEventRow(
-                                    event = event,
-                                    isNext = upcoming?.let { it.title == event.title && it.sortDate == event.sortDate } == true,
-                                    daysAway = ChronoUnit.DAYS.between(today, event.sortDate).coerceAtLeast(0),
-                                    past = event.sortDate < today,
-                                    entranceIndex = index
+                // Keep the headers and event cards in one layout so the rail can be
+                // drawn once behind the entire timeline. This prevents broken segments
+                // when cards have different heights or a month header sits between them.
+                item(key = "continuous-timeline") {
+                    val railColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.9f)
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .drawBehind {
+                                val railX = 5.dp.toPx()
+                                drawLine(
+                                    color = railColor,
+                                    start = androidx.compose.ui.geometry.Offset(railX, 8.dp.toPx()),
+                                    end = androidx.compose.ui.geometry.Offset(railX, size.height - 8.dp.toPx()),
+                                    strokeWidth = 3.dp.toPx(),
+                                    cap = StrokeCap.Round
                                 )
+                            }
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            timelineItems.forEachIndexed { index, timelineItem ->
+                                when (timelineItem) {
+                                    is TimelineItem.Header -> {
+                                        Text(
+                                            timelineItem.month,
+                                            Modifier.padding(top = if (index == 0) 0.dp else 14.dp, start = 18.dp),
+                                            color = MaterialTheme.colorScheme.primary,
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    is TimelineItem.EventEntry -> {
+                                        val event = timelineItem.event
+                                        TimelineEventRow(
+                                            event = event,
+                                            isNext = upcoming?.let { it.title == event.title && it.sortDate == event.sortDate } == true,
+                                            daysAway = ChronoUnit.DAYS.between(today, event.sortDate).coerceAtLeast(0),
+                                            past = event.sortDate < today,
+                                            entranceIndex = index
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -305,14 +327,6 @@ private fun TimelineEventRow(
                     .clip(CircleShape)
                     .background(if (isNext) GndecOrange else categoryColor.copy(alpha = 0.85f))
             )
-            Canvas(Modifier.width(2.dp).height(64.dp)) {
-                drawLine(
-                    color = categoryColor.copy(alpha = 0.4f),
-                    start = androidx.compose.ui.geometry.Offset(size.width / 2f, 0f),
-                    end = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height),
-                    strokeWidth = 2.dp.toPx()
-                )
-            }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
