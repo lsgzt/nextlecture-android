@@ -156,7 +156,10 @@ fun PreviousYearPapersScreen(
                 }
             }
 
-            FrequentlyAskedEntryCard(onClick = onOpenFrequentlyAsked)
+            // The Frequently Asked entry card is temporarily hidden from users.
+            // The screen, route and analysis code all stay in the repository —
+            // flip this flag (and restore the entry card below) to re-enable.
+            // FrequentlyAskedEntryCard(onClick = onOpenFrequentlyAsked)
 
             OutlinedTextField(
                 value = query,
@@ -164,7 +167,7 @@ fun PreviousYearPapersScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                 singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                placeholder = { Text("Search subject, course code, year…") },
+                placeholder = { Text("Search course code, year..") },
                 shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
             )
 
