@@ -50,6 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.util.Locale
 
 private data class PreviousYearPaper(
@@ -69,10 +70,21 @@ private data class PreviousYearPaper(
 private fun compactKey(value: String): String =
     value.lowercase(Locale.ROOT).replace(Regex("[-_.\\s·]+"), "")
 
-private fun loadPreviousYearPapers(context: Context): List<PreviousYearPaper> = runCatching {
-    val json = context.assets.open("previous_year_papers.json")
-        .bufferedReader()
-        .use { it.readText() }
+/**
+ * Remote catalog: the paper list lives in this repository as
+ * docs/previous_year_papers.json. Editing that file on GitHub updates the app's
+ * catalog without shipping a new APK — the app fetches this raw URL on launch.
+ */
+private const val PAPERS_JSON_URL =
+    "https://raw.githubusercontent.com/lsgzt/nextlecture-android/main/docs/previous_year_papers.json"
+
+/** Disk cache location under the app's cache dir, so a cold start doesn't re-download. */
+private const val PAPERS_CACHE_FILE = "previous_year_papers.json"
+
+/** Cache considered fresh for this long before a re-fetch is attempted. */
+private const val PAPERS_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000L // 6 hours
+
+private fun parsePapers(json: String): List<PreviousYearPaper> = runCatching {
     val array = JSONObject(json).getJSONArray("papers")
     buildList(array.length()) {
         for (index in 0 until array.length()) {
@@ -98,6 +110,59 @@ private fun loadPreviousYearPapers(context: Context): List<PreviousYearPaper> = 
     }
 }.getOrDefault(emptyList())
 
+/**
+ * Loads the catalog, preferring the freshest source in order:
+ * 1. a fresh (< 6h old) disk cache of the GitHub file,
+ * 2. a live fetch from the GitHub raw URL (which then seeds the cache),
+ * 3. a stale disk cache (offline but previously downloaded),
+ * 4. the bundled asset — an offline first-run fallback.
+ * Returns the parsed list plus the origin, so the UI can show where data came from.
+ */
+private fun loadPreviousYearPapers(context: Context): PapersResult {
+    val cache = File(context.cacheDir, PAPERS_CACHE_FILE)
+    val cached = runCatching { cache.takeIf { it.isFile }?.let { Pair(it.readText(), it.lastModified()) } }.getOrNull()
+    val now = System.currentTimeMillis()
+    if (cached != null && now - cached.second < PAPERS_CACHE_MAX_AGE_MS) {
+        val papers = parsePapers(cached.first)
+        if (papers.isNotEmpty()) return PapersResult(papers, fromCache = true, offline = false)
+    }
+    val downloaded = runCatching {
+        val connection = java.net.URL(PAPERS_JSON_URL).openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 15_000
+        connection.readTimeout = 30_000
+        connection.setRequestProperty("Cache-Control", "no-cache")
+        try {
+            if (connection.responseCode !in 200..299) null else connection.inputStream.bufferedReader()
+                .use { it.readText() }
+        } finally {
+            connection.disconnect()
+        }
+    }.getOrNull()
+    if (!downloaded.isNullOrBlank()) {
+        val papers = parsePapers(downloaded)
+        if (papers.isNotEmpty()) {
+            runCatching { cache.parentFile?.mkdirs(); cache.writeText(downloaded) }
+            return PapersResult(papers, fromCache = false, offline = false)
+        }
+    }
+    // Offline path: fall back to a stale cache first, then the bundled asset.
+    if (cached != null) {
+        val papers = parsePapers(cached.first)
+        if (papers.isNotEmpty()) return PapersResult(papers, fromCache = true, offline = true)
+    }
+    val bundled = runCatching {
+        context.assets.open(PAPERS_CACHE_FILE).bufferedReader().use { it.readText() }
+    }.getOrNull().orEmpty()
+    return PapersResult(parsePapers(bundled), fromCache = false, offline = true)
+}
+
+/** Catalog load outcome; [offline] marks "served from cache or bundle, network failed". */
+private data class PapersResult(
+    val papers: List<PreviousYearPaper>,
+    val fromCache: Boolean,
+    val offline: Boolean
+)
+
 private fun filterPapers(papers: List<PreviousYearPaper>, query: String): List<PreviousYearPaper> {
     val raw = query.trim().lowercase(Locale.ROOT)
     if (raw.isEmpty()) return papers
@@ -117,9 +182,13 @@ fun PreviousYearPapersScreen(
     onBack: () -> Unit,
     onOpenFrequentlyAsked: () -> Unit = {}
 ) {
-    val papers by produceState<List<PreviousYearPaper>>(initialValue = emptyList(), context) {
+    val papersResult by produceState<PapersResult?>(
+        initialValue = null,
+        context
+    ) {
         value = withContext(Dispatchers.IO) { loadPreviousYearPapers(context) }
     }
+    val papers = papersResult?.papers.orEmpty()
     var query by rememberSaveable { mutableStateOf("") }
     var debouncedQuery by remember { mutableStateOf("") }
 
@@ -173,7 +242,21 @@ fun PreviousYearPapersScreen(
 
             if (papers.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    if (papersResult == null) {
+                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.primary)
+                    } else {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                "Couldn't load papers.",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Text(
+                                "Check your connection and reopen this page.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
                 }
             } else if (filtered.isEmpty()) {
                 Box(Modifier.fillMaxSize().padding(28.dp), contentAlignment = Alignment.Center) {
@@ -192,7 +275,11 @@ fun PreviousYearPapersScreen(
                     item {
                         Text(
                             if (!showingSearch) {
-                                "${papers.size} papers · newest exam sessions first"
+                                if (papersResult?.offline == true) {
+                                    "${papers.size} papers · couldn't reach GitHub, showing saved list"
+                                } else {
+                                    "${papers.size} papers · live from GitHub repo"
+                                }
                             } else {
                                 "${filtered.size} matching papers"
                             },
