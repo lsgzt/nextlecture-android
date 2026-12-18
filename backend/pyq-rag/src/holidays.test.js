@@ -56,3 +56,15 @@ test('parses restricted and half-day categories', () => {
   assert.equal(holidays[1].category, 'Half-day holiday');
   assert.equal(holidays[1].date, '2026-03-30');
 });
+
+test('official 2027 circular list feeds the 2027 window with correct categories', async () => {
+  const { OFFICIAL_HOLIDAYS_2027 } = await import('./holidays.js');
+  assert.equal(OFFICIAL_HOLIDAYS_2027.length, 35);
+  const republicDay = OFFICIAL_HOLIDAYS_2027.find(([, name]) => name === 'Republic Day');
+  assert.equal(republicDay[0], '2027-01-26');
+  const halfDays = OFFICIAL_HOLIDAYS_2027.filter(([, , category]) => category === 'Half-day holiday');
+  assert.equal(halfDays.length, 4);
+  for (const [date] of OFFICIAL_HOLIDAYS_2027) {
+    assert.match(date, /^2027-\d{2}-\d{2}$/);
+  }
+});

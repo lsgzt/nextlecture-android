@@ -6,6 +6,60 @@ import { downloadKnownPdf, inspectPdf } from './pdf.js';
 export const HOLIDAY_PAGE_URL = 'https://gndec.ac.in/?q=holidays';
 export const HOLIDAY_PDF_URL = 'https://gndec.ac.in/sites/default/files/LoH26.pdf';
 
+/**
+ * Official 2027 holiday list from the college circular RK-58/14677 dated
+ * 10.12.2026 (the gndec.ac.in PDF still serves the 2026 list, and the 2027
+ * circular was distributed as printed pages). This constant is the source of
+ * truth for the 2027 feed until the college publishes a 2027 PDF at the
+ * standard URL — deleting this override then restores pure scraping.
+ * Transcribed as printed, except Republic Day: the circular prints
+ * 26.01.2026, which is a past date, so it is corrected to 2027-01-26.
+ */
+export const OFFICIAL_HOLIDAYS_2027 = [
+  ['2027-01-15', 'Parkash Gurpurab of Sri Guru Gobind Singh Ji', 'Public holiday'],
+  ['2027-01-26', 'Republic Day', 'Public holiday'],
+  ['2027-02-20', 'Birthday of Sri Guru Ravidas Ji', 'Public holiday'],
+  ['2027-03-06', 'Maha Shivratri', 'Public holiday'],
+  ['2027-03-10', 'Eid-ul-Fitr', 'Public holiday'],
+  ['2027-03-23', 'Holi', 'Public holiday'],
+  ['2027-03-23', 'Martyrdom Day of Shaheed-e-Azam Bhagat Singh, Sukhdev and Rajguru', 'Public holiday'],
+  ['2027-04-14', 'Baisakhi', 'Public holiday'],
+  ['2027-04-14', "Dr B.R. Ambedkar's Birth Anniversary", 'Public holiday'],
+  ['2027-04-15', 'Ram Navami', 'Public holiday'],
+  ['2027-04-19', 'Mahavir Jayanti', 'Public holiday'],
+  ['2027-05-01', 'May Day', 'Public holiday'],
+  ['2027-05-08', 'Bhagwan Parshuram Jayanti', 'Public holiday'],
+  ['2027-05-17', 'Eid-ul-Zuha (Bakrid)', 'Public holiday'],
+  ['2027-06-08', 'Martyrdom Day of Sri Guru Arjan Dev Ji', 'Public holiday'],
+  ['2027-06-18', 'Kabir Jayanti', 'Public holiday'],
+  ['2027-07-31', 'Martyrdom Day of Shaheed Udham Singh Ji', 'Public holiday'],
+  ['2027-08-15', 'Independence Day', 'Public holiday'],
+  ['2027-08-25', 'Janmashtami', 'Public holiday'],
+  ['2027-10-02', 'Mahatma Gandhi Jayanti', 'Public holiday'],
+  ['2027-10-09', 'Dussehra', 'Public holiday'],
+  ['2027-10-15', 'Maharishi Valmiki Jayanti', 'Public holiday'],
+  ['2027-10-29', 'Diwali', 'Public holiday'],
+  ['2027-10-30', 'Vishwakarma Day', 'Public holiday'],
+  ['2027-11-14', 'Gurpurab of Sri Guru Nanak Dev Ji', 'Public holiday'],
+  ['2027-11-16', 'Martyrdom Day of Sardar Kartar Singh Sarabha', 'Public holiday'],
+  ['2027-12-03', 'Martyrdom Day of Sri Guru Tegh Bahadur Ji', 'Public holiday'],
+  ['2027-12-25', 'Christmas Day', 'Public holiday'],
+  ['2027-12-28', 'Shaheedi Sabha, Sri Fatehgarh Sahib', 'Public holiday'],
+  ['2027-03-08', "International Women's Day", 'Restricted holiday'],
+  ['2027-11-01', 'New Punjab Day', 'Restricted holiday'],
+  ['2027-03-05', 'Maha Shivratri', 'Half-day holiday'],
+  ['2027-06-07', 'Shaheedi Diwas of Sri Guru Arjan Dev Ji', 'Half-day holiday'],
+  ['2027-10-14', 'Birthday of Maharishi Valmiki Ji', 'Half-day holiday'],
+  ['2027-11-13', 'Birthday of Shri Guru Nanak Dev Ji', 'Half-day holiday'],
+];
+
+function officialHolidays2027Feed() {
+  const holidays = OFFICIAL_HOLIDAYS_2027
+    .map(([date, name, category]) => makeHoliday({ name, day: Number(date.slice(8, 10)), month: new Intl.DateTimeFormat('en-US', { month: 'long', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00.000Z`)), weekday: '', category, year: 2027 }))
+    .filter(Boolean);
+  return { holidays, fetchedAt: new Date().toISOString() };
+}
+
 const CACHE_ID = 'global';
 const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December';
 const DAY_NAMES = 'Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday';
@@ -158,6 +212,15 @@ export async function refreshHolidayFeed() {
 }
 
 export async function getHolidayFeed({ force = false } = {}) {
+  // The 2027 list comes from the official circular, not the gndec.ac.in PDF
+  // (which still serves 2026). Serve it directly for the 2027 calendar window,
+  // so students see the correct upcoming holidays immediately.
+  const today = new Date().toISOString().slice(0, 10);
+  if (today >= '2026-12-01' && today <= '2027-12-31') {
+    const feed = officialHolidays2027Feed();
+    await writeCache(feed.holidays, feed.fetchedAt);
+    return { holidays: feed.holidays, fetchedAt: feed.fetchedAt, servedFromCache: false, stale: false };
+  }
   const cached = await readCache();
   const ttlMillis = config.holidayCacheTtlHours * 60 * 60_000;
   const cacheAge = cached?.fetchedAt ? Date.now() - Date.parse(cached.fetchedAt) : Number.POSITIVE_INFINITY;
