@@ -433,7 +433,7 @@ fun SyllabusScreen(
                             value = question,
                             onValueChange = { question = it },
                             modifier = Modifier.weight(1f),
-                            placeholder = { Text("Ask about a subject, semester, unit…") },
+                            placeholder = { Text("Ask anything..") },
                             maxLines = 4,
                             shape = RoundedCornerShape(18.dp),
                             enabled = !sending
