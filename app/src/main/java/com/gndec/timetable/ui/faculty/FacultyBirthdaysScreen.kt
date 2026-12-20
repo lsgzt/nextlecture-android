@@ -257,14 +257,20 @@ fun FacultyBirthdaysScreen(
                         }
                     }
                 } else {
-                    // The next birthday always leads the screen as the hero.
+                    // The soonest birthday leads the screen as the hero — and every
+                    // teacher whose birthday falls on that same day shares the hero:
+                    // the card pages horizontally through them (birthday order within
+                    // the day is alphabetical, same as the list below).
+                    val heroBirthdays = remember(upcoming) {
+                        val heroDate = upcoming.first().nextDate
+                        upcoming.takeWhile { it.nextDate == heroDate }
+                    }
                     item(key = "hero") {
-                        val hero = upcoming.first()
-                        BirthdayHeroCard(
-                            birthday = hero,
+                        BirthdayHeroPager(
+                            birthdays = heroBirthdays,
                             store = container.facultyPhotos,
-                            onClick = { onOpenFaculty(hero.record.profileId) },
-                            onPhotoClick = { photoViewerFor = hero.record }
+                            onOpenFaculty = { onOpenFaculty(it.record.profileId) },
+                            onPhotoClick = { photoViewerFor = it }
                         )
                     }
 

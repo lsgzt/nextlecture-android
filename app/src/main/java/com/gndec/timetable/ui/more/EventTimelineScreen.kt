@@ -356,6 +356,7 @@ fun EventTimelineScreen(
                                     EventRowCard(
                                         event = event,
                                         isNext = nextEvent != null && event === nextEvent,
+                                        isActive = activeEvent != null && event === activeEvent,
                                         daysUntil = ChronoUnit.DAYS.between(today, event.start).coerceAtLeast(0),
                                         isPast = past
                                     )
@@ -635,17 +636,30 @@ private fun TimelineMonthHeader(month: YearMonth, count: Int) {
 /**
  * One calendar event, laid out like a holiday row: big date column, coloured
  * accent bar, title with a date line and category badge underneath, and a
- * countdown pill on the next upcoming event.
+ * countdown pill on the next upcoming event. The event happening today gets
+ * the same selected treatment as the faculty day card — a primary border and
+ * an "TODAY" pill — never a container fill, so every line stays readable in
+ * both modes.
  */
 @Composable
 private fun EventRowCard(
     event: AcademicEvent,
     isNext: Boolean,
+    isActive: Boolean,
     daysUntil: Long,
     isPast: Boolean
 ) {
     val typeColor = categoryColor(event.category)
     val lineColor = if (isPast) MaterialTheme.colorScheme.onSurfaceVariant else typeColor
+    val borderColor by animateColorAsState(
+        targetValue = when {
+            isActive -> MaterialTheme.colorScheme.primary
+            isPast -> MaterialTheme.colorScheme.outlineVariant
+            else -> MaterialTheme.colorScheme.outlineVariant
+        },
+        animationSpec = motionTween(Motion.Normal),
+        label = "eventRowBorder"
+    )
     Card(
         modifier = Modifier
             .fillMaxWidth()
@@ -653,7 +667,7 @@ private fun EventRowCard(
             .then(if (isPast) Modifier.alpha(0.42f) else Modifier),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, borderColor),
         elevation = CardDefaults.cardElevation(0.dp)
     ) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.Top) {
@@ -705,6 +719,23 @@ private fun EventRowCard(
             if (isNext && daysUntil in 1L..365L) {
                 Spacer(Modifier.width(8.dp))
                 EventCountdownPill(daysUntil)
+            }
+            if (isActive) {
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(50)
+                ) {
+                    Text(
+                        "TODAY",
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

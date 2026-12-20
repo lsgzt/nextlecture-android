@@ -8,12 +8,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -40,7 +42,6 @@ import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
-import androidx.compose.material.icons.filled.Work
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -840,16 +841,44 @@ private fun InfoLine(icon: ImageVector, text: String) {
 
 @Composable
 private fun SlotCard(slot: FacultySlot, live: Boolean) {
+    // The live class reads as selected through the hero-card treatment — a
+    // primary border, a teal edge stripe and an "IN PROGRESS" label — never
+    // through a teal card fill: a filled container would need every text and
+    // icon inside it re-tinted to stay readable in both modes, and the old
+    // highlight left the surface-tinted room/set lines nearly invisible on it.
+    // All content keeps its normal surface colors, so light and dark both stay
+    // exactly as readable as on an idle card.
+    val borderColor by animateColorAsState(
+        targetValue = if (live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = motionTween(Motion.Normal),
+        label = "slotCardBorder"
+    )
+    // The stripe stays a quiet rail while idle and becomes the teal anchor when
+    // live — the same animated-rail idiom as the Day timeline, so the class
+    // in progress is picked out by stripe + border + label together.
+    val stripeColor by animateColorAsState(
+        targetValue = if (live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = motionTween(Motion.Normal),
+        label = "slotCardStripe"
+    )
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (live) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = BorderStroke(1.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(86.dp)) {
+            Box(
+                Modifier
+                    .width(4.dp)
+                    .height(56.dp)
+                    .background(stripeColor, RoundedCornerShape(2.dp))
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.width(72.dp)) {
                 Text(
                     Formatters.hm(slot.startMinutes),
                     style = MaterialTheme.typography.titleMedium,
@@ -857,7 +886,7 @@ private fun SlotCard(slot: FacultySlot, live: Boolean) {
                 )
                 Text(
                     Formatters.hm(slot.endMinutes),
-                    color = GndecMuted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
             }
@@ -871,16 +900,16 @@ private fun SlotCard(slot: FacultySlot, live: Boolean) {
                 )
                 slot.room?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(14.dp), tint = GndecMuted)
+                        Icon(Icons.Default.LocationOn, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(4.dp))
-                        Text(it, color = GndecMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 slot.studentsSet?.let {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Groups, contentDescription = null, modifier = Modifier.size(14.dp), tint = GndecMuted)
+                        Icon(Icons.Default.Groups, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(4.dp))
-                        Text(it, color = GndecMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 if (live) {
@@ -899,18 +928,38 @@ private fun SlotCard(slot: FacultySlot, live: Boolean) {
 @Composable
 private fun WeekDayCard(day: Int, slots: List<FacultySlot>, todayDow: Int) {
     val isToday = day == todayDow
+    // Same selected-day treatment as SlotCard: a primary border plus a teal edge
+    // stripe on a plain surface — the hero-card idiom, not a teal card fill. Text
+    // keeps its surface colours, so timings, rooms and sets read identically to
+    // an idle day card in both light and dark mode.
+    val borderColor by animateColorAsState(
+        targetValue = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = motionTween(Motion.Normal),
+        label = "weekDayBorder"
+    )
+    val stripeColor by animateColorAsState(
+        targetValue = if (isToday) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+        animationSpec = motionTween(Motion.Normal),
+        label = "weekDayStripe"
+    )
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = BorderStroke(1.dp, borderColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Work, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .width(4.dp)
+                        .height(20.dp)
+                        .background(stripeColor, RoundedCornerShape(2.dp))
+                )
+                Spacer(Modifier.width(10.dp))
                 Text(
                     dayLabel(day),
                     style = MaterialTheme.typography.titleMedium,
@@ -939,7 +988,7 @@ private fun WeekDayCard(day: Int, slots: List<FacultySlot>, todayDow: Int) {
                         )
                         val details = listOfNotNull(slot.room, slot.studentsSet).joinToString(" · ")
                         if (details.isNotEmpty()) {
-                            Text(details, color = GndecMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(details, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

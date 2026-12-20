@@ -1,9 +1,11 @@
 package com.gndec.timetable.ui.faculty
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,9 +28,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -34,8 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.gndec.timetable.domain.FacultyBirthday
 import com.gndec.timetable.domain.FacultyDirectoryManager
+import com.gndec.timetable.domain.FacultyRecord
 import com.gndec.timetable.domain.birthdayWishFor
+import com.gndec.timetable.ui.motion.Motion
+import com.gndec.timetable.ui.motion.motionTween
 import com.gndec.timetable.ui.motion.pressFeedback
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -173,6 +184,87 @@ internal fun BirthdayHeroCard(
         }
     }
 }
+
+/**
+ * The top card when several teachers share the same birthday: pages horizontally
+ * through each same-day teacher, with the segmented indicator the app's banner
+ * carousels use (3dp segments, each an equal-width tap target). A single hero
+ * renders as the plain card — no pager, no indicator.
+ *
+ * No auto-advance: unlike a rotating notice banner, this card answers "whose
+ * birthday is next?", and silently swapping the teacher mid-read (or mid-tap
+ * on the card that opens their profile) would be more annoying than premium.
+ */
+@Composable
+internal fun BirthdayHeroPager(
+    birthdays: List<FacultyBirthday>,
+    store: com.gndec.timetable.domain.FacultyPhotoStore,
+    onOpenFaculty: (FacultyBirthday) -> Unit,
+    onPhotoClick: (FacultyRecord) -> Unit
+) {
+    if (birthdays.isEmpty()) return
+    if (birthdays.size == 1) {
+        BirthdayHeroCard(
+            birthday = birthdays.first(),
+            store = store,
+            onClick = { onOpenFaculty(birthdays.first()) },
+            onPhotoClick = { onPhotoClick(birthdays.first().record) }
+        )
+        return
+    }
+
+    val pagerState = rememberPagerState(pageCount = { birthdays.size })
+    val scope = rememberCoroutineScope()
+
+    Column(Modifier.fillMaxWidth()) {
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxWidth()
+        ) { page ->
+            val birthday = birthdays[page]
+            BirthdayHeroCard(
+                birthday = birthday,
+                store = store,
+                onClick = { onOpenFaculty(birthday) },
+                onPhotoClick = { onPhotoClick(birthday.record) }
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        // Same segmented indicator as the banner carousels: slim equal-width
+        // segments, the visible page in primary, tap to jump.
+        Row(
+            Modifier.fillMaxWidth().height(10.dp).padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            birthdays.indices.forEach { index ->
+                val selected = pagerState.currentPage == index
+                val segmentColor by animateColorAsState(
+                    targetValue = if (selected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.3f),
+                    animationSpec = motionTween(Motion.Normal),
+                    label = "birthdayHeroIndicator"
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(10.dp)
+                        .clickable { scope.launch { pagerState.animateScrollToPage(index) } },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(3.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(segmentColor)
+                    )
+                }
+            }
+        }
+    }
+}
+
 
 /** Compact row for one of the following birthdays: photo, name, date + age. */
 @Composable
