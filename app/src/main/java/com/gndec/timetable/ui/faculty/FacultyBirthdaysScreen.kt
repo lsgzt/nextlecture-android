@@ -261,9 +261,9 @@ fun FacultyBirthdaysScreen(
                     // teacher whose birthday falls on that same day shares the hero:
                     // the card pages horizontally through them (birthday order within
                     // the day is alphabetical, same as the list below).
-                    val heroBirthdays = remember(upcoming) {
-                        val heroDate = upcoming.first().nextDate
-                        upcoming.takeWhile { it.nextDate == heroDate }
+                    val heroBirthdays = upcoming.let { all ->
+                        val heroDate = all.first().nextDate
+                        all.takeWhile { it.nextDate == heroDate }
                     }
                     item(key = "hero") {
                         BirthdayHeroPager(

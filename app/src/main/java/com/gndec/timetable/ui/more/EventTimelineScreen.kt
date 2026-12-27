@@ -249,8 +249,9 @@ private fun eventDateLabel(event: AcademicEvent): String {
  * The per-category palette ported from the web timeline: a vivid dot colour,
  * a text-safe date colour, and the tinted category pill — each in a light and
  * a dark variant. Values are the site's Tailwind classes resolved to hex
- * (teal-600/orange-500/rose-600/sky-600/stone-400 dots; *-700 → *-300 dates;
- * *-50/*-800 → *-950/40/*-200 pills). Vacation stays theme-muted on purpose.
+ * (teal-600/orange-500/rose-600/sky-600/stone-400 dots; the 700-tone dates
+ * become 300-tones in dark mode; pills pair a 950-on-50 text with a
+ * 40-percent-tint container). Vacation stays theme-muted on purpose.
  */
 private data class CategoryStyle(
     val dot: Color,
@@ -339,7 +340,7 @@ fun EventTimelineScreen(
                     modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(3),
                     fontFamily = FontFamily.Serif,
                     fontSize = 20.sp,
-                    fontWeight = FontWeight.Semibold,
+                    fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.4).sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -402,7 +403,7 @@ private fun CalendarSourceCard(modifier: Modifier = Modifier) {
                     "Academic Calendar — January to June 2027",
                     fontFamily = FontFamily.Serif,
                     fontSize = 17.sp,
-                    fontWeight = FontWeight.Semibold,
+                    fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.3).sp,
                     lineHeight = 22.sp,
                     color = MaterialTheme.colorScheme.onSurface
@@ -439,7 +440,7 @@ private fun TeachingDaysCard(modifier: Modifier = Modifier) {
                 "Teaching days",
                 fontFamily = FontFamily.Serif,
                 fontSize = 18.sp,
-                fontWeight = FontWeight.Semibold,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.3).sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -471,8 +472,11 @@ private fun TeachingDaysCard(modifier: Modifier = Modifier) {
                     ) {
                         val fraction = (month.days / maxDays).toFloat()
                         val progress = remember { Animatable(0f) }
+                        // The tween must be built in composition (it observes the
+                        // reduced-motion setting), then the effect just runs it.
+                        val growSpec = motionTween<Float>(Motion.Emphasized)
                         LaunchedEffect(fraction) {
-                            progress.animateTo(fraction, motionTween(Motion.Emphasized))
+                            progress.animateTo(fraction, growSpec)
                         }
                         Box(
                             Modifier
@@ -484,7 +488,7 @@ private fun TeachingDaysCard(modifier: Modifier = Modifier) {
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        if (month.days == month.days.toInt()) "${month.days.toInt()}" else "${month.days}",
+                        if (month.days % 1.0 == 0.0) "${month.days.toInt()}" else "${month.days}",
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold,
@@ -529,7 +533,7 @@ private fun AboutCalendarCard(modifier: Modifier = Modifier) {
                     "About this calendar",
                     fontFamily = FontFamily.Serif,
                     fontSize = 16.sp,
-                    fontWeight = FontWeight.Semibold,
+                    fontWeight = FontWeight.SemiBold,
                     letterSpacing = (-0.3).sp,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -678,7 +682,7 @@ private fun TimelineEventCard(
                 event.title,
                 color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Semibold,
+                fontWeight = FontWeight.SemiBold,
                 lineHeight = 21.sp
             )
             Spacer(Modifier.height(4.dp))
