@@ -124,6 +124,65 @@ fun NoticeDetailScreen(
                             }
                         }
                     }
+                    if (hasOfficialUrl) {
+                        // Guidance: official feeds only ship the headline and metadata,
+                        // and students landing here expect the notice's content. Point
+                        // them at the website — tapping this card opens it too.
+                        val guidePress = remember { MutableInteractionSource() }
+                        Card(
+                            onClick = {
+                                view.hapticTick()
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(notice.url)))
+                                }
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .pressFeedback(guidePress, pressedScale = 0.98f),
+                            interactionSource = guidePress,
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                            ),
+                            elevation = CardDefaults.cardElevation(0.dp)
+                        ) {
+                            Row(
+                                Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Default.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(Modifier.width(12.dp))
+                                Column(
+                                    Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    Text(
+                                        "The full content of this notice is on the official website.",
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                    Text(
+                                        "Tap here to read it, or use the 'View this notice on official site' button below.",
+                                        color = MaterialTheme.colorScheme.primary,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Icon(
+                                    Icons.Default.OpenInNew,
+                                    contentDescription = "Open official site",
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
                     if (notice.source.isNotBlank() || notice.author.isNotBlank()) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
