@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.MeetingRoom
+import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.material3.Card
@@ -64,6 +65,7 @@ fun MoreScreen(
     onOpenFacultyBirthdays: () -> Unit,
     onOpenPreviousYearPapers: () -> Unit,
     onOpenEventTimeline: () -> Unit,
+    onOpenClassList: () -> Unit,
     onOpenVacantRooms: () -> Unit,
     onOpenFacultyMembers: () -> Unit,
     onOpenSettings: () -> Unit
@@ -120,6 +122,15 @@ fun MoreScreen(
                 modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(4)
             )
         }
+        item(key = "class-list") {
+            MoreCard(
+                title = "Class list",
+                subtitle = "Every student by branch and section, CRN-sorted — tap one for the full record",
+                icon = Icons.Default.School,
+                onClick = { view.hapticTick(); onOpenClassList() },
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(5)
+            )
+        }
         item(key = "label-also") {
             MoreSectionLabel("ALSO IN THE APP")
         }
@@ -129,7 +140,7 @@ fun MoreScreen(
                 subtitle = "Free rooms right now, live from department timetables",
                 icon = Icons.Default.MeetingRoom,
                 onClick = { view.hapticTick(); onOpenVacantRooms() },
-                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(5)
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(6)
             )
         }
         item(key = "faculty") {
@@ -138,7 +149,7 @@ fun MoreScreen(
                 subtitle = "Every teacher, department and timetable",
                 icon = Icons.Default.Groups,
                 onClick = { view.hapticTick(); onOpenFacultyMembers() },
-                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(6)
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(7)
             )
         }
         item(key = "settings") {
@@ -147,7 +158,7 @@ fun MoreScreen(
                 subtitle = "Profile, theme, reminders and more",
                 icon = Icons.Default.Settings,
                 onClick = { view.hapticTick(); onOpenSettings() },
-                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(7)
+                modifier = Modifier.padding(horizontal = 20.dp).itemEntrance(8)
             )
         }
     }

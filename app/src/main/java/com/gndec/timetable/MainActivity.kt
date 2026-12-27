@@ -44,6 +44,7 @@ import com.gndec.timetable.ui.motion.screenExit
 import com.gndec.timetable.ui.onboarding.NotificationPermissionOnboardingScreen
 import com.gndec.timetable.ui.onboarding.OnboardingScreen
 import com.gndec.timetable.domain.ErpNotice
+import com.gndec.timetable.ui.more.ClassListScreen
 import com.gndec.timetable.ui.more.EventTimelineScreen
 import com.gndec.timetable.ui.more.MoreScreen
 import com.gndec.timetable.ui.notice.NoticeDetailScreen
@@ -367,8 +368,16 @@ class MainActivity : ComponentActivity() {
                                             onOpenFacultyBirthdays = { navigate("faculty_birthdays") },
                                             onOpenPreviousYearPapers = { navigate("previous_year_papers") },
                                             onOpenEventTimeline = { navigate("event_timeline") },
+                                            onOpenClassList = { navigate("class_list") },
                                             onOpenVacantRooms = { navigate("vacant_rooms") },
                                             onOpenFacultyMembers = { navigate("faculty_members") },
+                                            onOpenSettings = { navigate("settings") }
+                                        )
+                                    }
+                                    composable("class_list") {
+                                        ClassListScreen(
+                                            container = container,
+                                            onBack = { nav.popBackStack() },
                                             onOpenSettings = { navigate("settings") }
                                         )
                                     }
