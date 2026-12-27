@@ -62,6 +62,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -878,7 +879,12 @@ private fun SlotCard(slot: FacultySlot, live: Boolean) {
                     .background(stripeColor, RoundedCornerShape(2.dp))
             )
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.width(72.dp)) {
+            // Bold titleMedium times ("10:30 AM") measure ~76dp at the default
+            // font scale — wider than a fixed 72dp column, whose text sat flush
+            // against the subject. Size the column from the device's font scale
+            // (capped so large accessibility settings can't starve the subject)
+            // and keep an explicit gutter so time and subject can never touch.
+            Column(Modifier.width((76 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp)) {
                 Text(
                     Formatters.hm(slot.startMinutes),
                     style = MaterialTheme.typography.titleMedium,
@@ -890,6 +896,7 @@ private fun SlotCard(slot: FacultySlot, live: Boolean) {
                     style = MaterialTheme.typography.bodySmall
                 )
             }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     slot.subject ?: "Class",
@@ -973,12 +980,16 @@ private fun WeekDayCard(day: Int, slots: List<FacultySlot>, todayDow: Int) {
             Spacer(Modifier.height(10.dp))
             slots.forEachIndexed { index, slot ->
                 Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // Same treatment as SlotCard's time column: "10:30 AM–11:30 AM"
+                    // outgrew a fixed width, so scale it with the font scale and
+                    // keep a gutter before the subject.
                     Text(
                         "${Formatters.hm(slot.startMinutes)}–${Formatters.hm(slot.endMinutes)}",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.width(120.dp)
+                        modifier = Modifier.width((132 * LocalDensity.current.fontScale.coerceIn(1f, 1.4f)).dp)
                     )
+                    Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
                             slot.subject ?: "Class",
