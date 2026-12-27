@@ -381,7 +381,7 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
                 if (settings.academicYear <= 1) {
                     item {
                         ProfileActionRow(
-                            text = "Want to search your name on the official record again?",
+                            text = "Search your official record again (name, CRN or registration no.)",
                             onClick = { lookupOpen = true; query = ""; error = null }
                         )
                     }
@@ -389,7 +389,7 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
             } else {
                 item(key = "connect-title") {
                     Box(Modifier.animateItem()) {
-                        SectionTitle("Connect your official record", "Choose your branch, then search the bundled GNDEC 2026 permanent-section PDF.")
+                        SectionTitle("Connect your official record", "Choose your branch, then search the official list by name, CRN or registration number.")
                     }
                 }
                 item(key = "branch-selector") {
@@ -416,7 +416,7 @@ fun ProfileScreen(container: AppContainer, onBack: () -> Unit, onOpenAttendance:
                                 matches.take(12).forEach { record -> CandidateRow(record, matches, onClick = { choose(record) }) }
                                 Spacer(Modifier.height(8.dp))
                             }
-                            OutlinedTextField(query, { query = it; manualMode = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search your name") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }, enabled = !loading)
+                            OutlinedTextField(query, { query = it; manualMode = false }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search name, CRN or registration no.") }, leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) }, enabled = !loading)
                             if (!resultsAboveInput) {
                                 Spacer(Modifier.height(8.dp))
                                 if (showMatches) {

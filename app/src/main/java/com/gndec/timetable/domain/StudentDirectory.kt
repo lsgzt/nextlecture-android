@@ -319,10 +319,32 @@ class StudentDirectoryManager(
 
 fun normalizeStudentName(value: String): String = value.trim().uppercase().replace(Regex("\\s+"), " ")
 
+/**
+ * Official-record lookup for onboarding and the Profile re-search. The query may
+ * be a student NAME (matched case-insensitively inside the full name) or a roll
+ * number: 4+ digits typed anywhere in the query match the CRN and the
+ * registration number directly, so a student can be found without their name
+ * ever being spelled right. Shorter digit runs are ignored — a 2–3 digit prefix
+ * (every 2026 CRN starts with "262") would match the whole branch.
+ *
+ * Ranking: an exact CRN match first, then CRN prefixes, then everything else in
+ * ascending CRN order — deterministic whichever way the directory was parsed.
+ */
 fun matchingStudents(records: List<StudentDirectoryRecord>, query: String): List<StudentDirectoryRecord> {
-    val needle = normalizeStudentName(query)
-    if (needle.length < 2) return emptyList()
-    return records.filter { normalizeStudentName(it.candidateName).contains(needle) }.take(30)
+    val trimmed = query.trim()
+    if (trimmed.length < 2) return emptyList()
+    val nameNeedle = normalizeStudentName(trimmed)
+    val nameSearch = nameNeedle.length >= 2
+    val numberNeedle = trimmed.filter { it.isDigit() }.takeIf { it.length >= 4 }
+    if (!nameSearch && numberNeedle == null) return emptyList()
+    return records.asSequence()
+        .filter { record ->
+            (nameSearch && normalizeStudentName(record.candidateName).contains(nameNeedle)) ||
+                (numberNeedle != null && (record.crn.contains(numberNeedle) || record.registrationNumber.contains(numberNeedle)))
+        }
+        .sortedWith(compareBy({ it.crn != numberNeedle }, { it.crn }))
+        .take(30)
+        .toList()
 }
 
 fun studentDisplayName(record: StudentDirectoryRecord, matches: List<StudentDirectoryRecord>): String {

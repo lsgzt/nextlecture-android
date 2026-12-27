@@ -702,9 +702,9 @@ private fun NameLookupStep(branch: String, query: String, onQuery: (String) -> U
     @Composable
     fun MatchResults() {
         if (query.trim().length < 2) {
-            HintCard("Type at least two letters to search the official list.")
+            HintCard("Type your name, CRN or registration number to search the official list.")
         } else if (matches.isEmpty()) {
-            HintCard("No matching name found. Check spelling or use manual entry below.")
+            HintCard("No matching student found. Check the spelling or use manual entry below.")
         } else {
             matches.forEach { record ->
                 val pressInteraction = remember { MutableInteractionSource() }
@@ -728,14 +728,14 @@ private fun NameLookupStep(branch: String, query: String, onQuery: (String) -> U
     Column(Modifier.fillMaxWidth()) {
         Text("Find your name", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(5.dp))
-        Text("${records.size} students loaded for $branch. Start typing; duplicate names show their registration number.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${records.size} students loaded for $branch. Search by name, CRN or registration number; duplicate names show their CRN.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(13.dp))
         if (resultsAboveInput) {
             MatchResults()
             Spacer(Modifier.height(9.dp))
-            OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your full name") }, leadingIcon = { Icon(Icons.Default.PersonSearch, contentDescription = null) })
+            OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Name, CRN or registration no.") }, leadingIcon = { Icon(Icons.Default.PersonSearch, contentDescription = null) })
         } else {
-            OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Your full name") }, leadingIcon = { Icon(Icons.Default.PersonSearch, contentDescription = null) })
+            OutlinedTextField(query, onQuery, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Name, CRN or registration no.") }, leadingIcon = { Icon(Icons.Default.PersonSearch, contentDescription = null) })
             Spacer(Modifier.height(9.dp))
             MatchResults()
         }
