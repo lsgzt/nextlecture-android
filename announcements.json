@@ -2,11 +2,11 @@
   "version": 2,
   "announcements": [
     {
-      "id": "android-services-back-online-2026-12-11",
-      "title": "✅ All NextLecture Services Are Back Online",
-      "message": "All services are back online. Please **update your app** from [nextlecture.vercel.app/download](https://nextlecture.vercel.app/download).",
-      "publishedAt": "2026-12-11T06:55:21+05:30",
-      "type": "happy",
+      "id": "android-release-2-4-43-2026-12-27",
+      "title": "🚀 NextLecture 2.4.43 Is Here",
+      "message": "**NextLecture 2.4.43** just dropped! Update your app from [nextlecture.vercel.app/download](https://nextlecture.vercel.app/download).\n\nThis update fixes multiple bugs and adds several new features, including:\n- **Semester-wise attendance distribution**\n- **View the list of all students in a specific section**\n- **Semester 2 event timeline**\n- And much more!",
+      "publishedAt": "2026-12-27T17:35:09+05:30",
+      "type": "update",
       "for": "android-app",
       "branch": "all",
       "section": "",
