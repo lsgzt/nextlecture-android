@@ -4,6 +4,7 @@ import androidx.activity.ComponentActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -76,15 +77,22 @@ private val DarkColors = darkColorScheme(
     outlineVariant = Color(0xFF304B49)
 )
 
+// Text styles carry weights ONLY — never a hard-coded color. MaterialTheme
+// seeds the root text style with bodyLarge, and every Button/Chip merges its
+// own style over that root: a color stamped on a text style survives those
+// merges and beats LocalContentColor, which is exactly how every filled button
+// in light mode ended up with ink-black labels on teal ("the code says white"
+// — the white was in onPrimary, but the stamped style never let it win).
+// Default text color now comes from the root LocalContentColor provided in
+// [GndecTheme], so ordinary text keeps its ink while interactive surfaces
+// apply their own contentColor as Material intends.
 private val LightTypography = Typography().run {
     copy(
-        displaySmall = displaySmall.copy(fontWeight = FontWeight.Bold, color = GndecInk),
-        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold, color = GndecInk),
-        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Bold, color = GndecInk),
-        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold, color = GndecInk),
-        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold, color = GndecInk),
-        bodyLarge = bodyLarge.copy(color = GndecInk),
-        bodyMedium = bodyMedium.copy(color = GndecInk),
+        displaySmall = displaySmall.copy(fontWeight = FontWeight.Bold),
+        headlineMedium = headlineMedium.copy(fontWeight = FontWeight.Bold),
+        headlineSmall = headlineSmall.copy(fontWeight = FontWeight.Bold),
+        titleLarge = titleLarge.copy(fontWeight = FontWeight.Bold),
+        titleMedium = titleMedium.copy(fontWeight = FontWeight.SemiBold),
         labelLarge = labelLarge.copy(fontWeight = FontWeight.SemiBold)
     )
 }
@@ -122,8 +130,15 @@ fun GndecTheme(mode: String, content: @Composable () -> Unit) {
     ) {
         // Provided inside MaterialTheme so the lecture palette can read the scheme
         // (the lecture entry is derived from it) while still using the same
-        // dark/light decision the rest of the app makes.
-        CompositionLocalProvider(LocalLectureTypePalette provides lectureTypePalette(dark, colors)) {
+        // dark/light decision the rest of the app makes. The root LocalContentColor
+        // replaces the ink color typography used to hard-stamp: text outside any
+        // colored container inherits exactly the ink it always had, while buttons,
+        // chips and surfaces override it with their own contentColor — so a filled
+        // button's label is finally white in light mode.
+        CompositionLocalProvider(
+            LocalContentColor provides (if (dark) colors.onSurface else GndecInk),
+            LocalLectureTypePalette provides lectureTypePalette(dark, colors)
+        ) {
             content()
         }
     }
