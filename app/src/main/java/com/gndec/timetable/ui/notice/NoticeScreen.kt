@@ -891,7 +891,7 @@ private fun NoticeSourceSelector(source: NoticeSource, dept: DeptSite, onSelect:
     }
 }
 
-/** The department's own notices: header card first, then every board row. */
+/** The department's own notices: every board row, newest first. */
 @Composable
 private fun DeptNoticesSection(
     dept: DeptSite,
@@ -907,7 +907,6 @@ private fun DeptNoticesSection(
                 DeptNoticesLoadingCard(dept)
                 return
             }
-            DeptNoticeHeaderCard(dept = dept, onOpen = onOpen)
             current.error?.let { message ->
                 Text(
                     message,
@@ -981,33 +980,6 @@ private fun DeptNoticesLoadingCard(dept: DeptSite) {
             Icon(Icons.Default.Domain, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(23.dp))
             Spacer(Modifier.width(11.dp))
             Text("Loading ${dept.label} notices…", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-/** "IT DEPARTMENT NOTICES" style header; the screen's pull gesture refreshes it. */
-@Composable
-private fun DeptNoticeHeaderCard(
-    dept: DeptSite,
-    onOpen: (String) -> Unit
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Domain, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(25.dp))
-            Spacer(Modifier.width(11.dp))
-            Column(Modifier.weight(1f)) {
-                Text("${dept.chipLabel.uppercase()} DEPARTMENT NOTICES", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-                Text("From ${dept.host} · newest first", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            TextButton(onClick = { onOpen(dept.url) }) {
-                Icon(Icons.Default.OpenInNew, contentDescription = "Open department site", modifier = Modifier.size(18.dp))
-            }
         }
     }
 }
