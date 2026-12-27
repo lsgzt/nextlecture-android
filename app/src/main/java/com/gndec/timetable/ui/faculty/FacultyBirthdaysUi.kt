@@ -4,7 +4,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,7 +31,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -47,6 +51,7 @@ import com.gndec.timetable.domain.birthdayWishFor
 import com.gndec.timetable.ui.motion.Motion
 import com.gndec.timetable.ui.motion.motionTween
 import com.gndec.timetable.ui.motion.pressFeedback
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -54,6 +59,12 @@ import java.util.Locale
 
 /** How many upcoming birthdays the dedicated screen lists (hero included). */
 const val FACULTY_BIRTHDAY_LIST_LIMIT = 400
+
+/** How fast the multi-birthday hero card auto-advances to the next teacher. */
+private const val HERO_AUTO_ADVANCE_MILLIS = 4_000L
+
+/** After a manual swipe, auto-advancing stays quiet for this long, then resumes. */
+private const val HERO_RESUME_AFTER_TOUCH_MILLIS = 8_000L
 
 /** "16 Jul" style — day, short month; year is implied by the countdown. */
 internal val birthdayFormat: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", Locale.ENGLISH)
@@ -192,9 +203,9 @@ internal fun BirthdayHeroCard(
  * carousels use (3dp segments, each an equal-width tap target). A single hero
  * renders as the plain card — no pager, no indicator.
  *
- * No auto-advance: unlike a rotating notice banner, this card answers "whose
- * birthday is next?", and silently swapping the teacher mid-read (or mid-tap
- * on the card that opens their profile) would be more annoying than premium.
+ * The pager keeps swiping BY ITSELF so every same-day teacher gets their moment;
+ * a manual swipe pauses the auto-advance for a few seconds, then it resumes — the
+ * user always stays in control, but the card never sits frozen on page one.
  */
 @Composable
 internal fun BirthdayHeroPager(
@@ -216,6 +227,29 @@ internal fun BirthdayHeroPager(
 
     val pagerState = rememberPagerState(pageCount = { birthdays.size })
     val scope = rememberCoroutineScope()
+
+    // When the user last touched the pager — updated by the interaction listener
+    // below; the auto-advance loop reads it to stay quiet while they browse.
+    val lastUserTouch = remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(pagerState) {
+        pagerState.interactionSource.interactions.collect { interaction ->
+            if (interaction is DragInteraction.Start || interaction is PressInteraction.Press) {
+                lastUserTouch.longValue = System.currentTimeMillis()
+            }
+        }
+    }
+
+    LaunchedEffect(birthdays.size) {
+        while (true) {
+            delay(HERO_AUTO_ADVANCE_MILLIS)
+            val idleFor = System.currentTimeMillis() - lastUserTouch.longValue
+            if (idleFor >= HERO_RESUME_AFTER_TOUCH_MILLIS) {
+                val next = if (pagerState.currentPage + 1 >= birthdays.size) 0 else pagerState.currentPage + 1
+                pagerState.animateScrollToPage(next)
+            }
+        }
+    }
 
     Column(Modifier.fillMaxWidth()) {
         HorizontalPager(
