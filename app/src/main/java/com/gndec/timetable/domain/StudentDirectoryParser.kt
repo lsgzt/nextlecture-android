@@ -223,6 +223,10 @@ object StudentDirectoryParser {
             val cell = tokens[i]
             val extracted = extractIdsFromCell(cell, normalizedBranch)
             if (extracted.crn.isNotEmpty() || extracted.registration.isNotEmpty() || extracted.branchFound) {
+                // An ID cell that also carries leftover text (a missed column gap
+                // glued the student's name onto the numbers) is ambiguous: the
+                // strict path must reject so the legacy path + bundled split decide.
+                if (extracted.hasResidue) return null
                 if (extracted.crn.isNotEmpty() && crn.isEmpty()) crn = extracted.crn
                 if (extracted.registration.isNotEmpty() && registration.isEmpty()) registration = extracted.registration
                 if (extracted.branchFound) branchFoundInIds = true
@@ -263,6 +267,11 @@ object StudentDirectoryParser {
         // Detect Aug layout: fourth name-area cell is the branch token
         val isAugLayout = nameCells.size >= 4 &&
             nameCells[3].equals(normalizedBranch, ignoreCase = true)
+
+        // A row for THIS branch must carry the branch token somewhere: fused or
+        // alone in the id area (Sept 2026), or right after the parents (Aug 2026).
+        // Without it a foreign-branch row would silently parse under this branch.
+        if (!branchFoundInIds && !isAugLayout) return null
 
         val filteredNames = nameCells.filter { !it.equals(normalizedBranch, ignoreCase = true) }
         if (filteredNames.isEmpty()) return null
@@ -322,7 +331,12 @@ object StudentDirectoryParser {
         )
     }
 
-    private data class ExtractedIds(val crn: String, val registration: String, val branchFound: Boolean)
+    private data class ExtractedIds(
+        val crn: String,
+        val registration: String,
+        val branchFound: Boolean,
+        val hasResidue: Boolean = false
+    )
 
     /**
      * Pull 8-digit registration, 7-digit CRN, and optional branch token out of a
@@ -362,23 +376,30 @@ object StudentDirectoryParser {
         var crn = ""
         var registration = ""
         var branchFound = false
+        var residue = false
         for (p in parts) {
             when {
                 p.matches(CRN_TOKEN) && crn.isEmpty() -> crn = p
                 p.matches(REGISTRATION_TOKEN) && registration.isEmpty() -> registration = p
                 p.equals(normalizedBranch, ignoreCase = true) -> branchFound = true
+                p.matches(SERIAL_TOKEN) -> Unit // a row serial riding along in the id cell
                 else -> {
                     // Nested fuse e.g. part "260136532621001IT" (different from whole cell)
+                    var consumed = false
                     if (p != trimmed) {
                         val sub = extractIdsFromCell(p, normalizedBranch)
                         if (sub.crn.isNotEmpty() && crn.isEmpty()) crn = sub.crn
                         if (sub.registration.isNotEmpty() && registration.isEmpty()) registration = sub.registration
                         if (sub.branchFound) branchFound = true
+                        consumed = sub.crn.isNotEmpty() || sub.registration.isNotEmpty() || sub.branchFound
                     }
+                    // Anything left over (name text glued to the numbers) marks the
+                    // cell ambiguous; the strict row is rejected for legacy handling.
+                    if (!consumed) residue = true
                 }
             }
         }
-        return ExtractedIds(crn, registration, branchFound)
+        return ExtractedIds(crn, registration, branchFound, residue)
     }
 
     /**

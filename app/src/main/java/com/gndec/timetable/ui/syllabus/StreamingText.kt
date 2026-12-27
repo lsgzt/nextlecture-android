@@ -357,6 +357,15 @@ private fun reasoningPulseAlpha(active: Boolean): Float {
     return 0.35f + 0.65f * wave
 }
 
-/** Most recent [maxChars] characters, marked so it reads as a continuation. */
-internal fun tailPreview(text: String, maxChars: Int): String =
-    if (text.length <= maxChars) text else "…" + text.takeLast(maxChars)
+/**
+ * The most recent maxChars characters, marked so it reads as a continuation.
+ * The cut is moved forward to the next word boundary so a preview never starts
+ * mid-word; a leading fragment reads broken.
+ */
+internal fun tailPreview(text: String, maxChars: Int): String {
+    if (text.length <= maxChars) return text
+    val rawTail = text.takeLast(maxChars)
+    val firstSpace = rawTail.indexOf(' ')
+    val tail = if (firstSpace >= 0) rawTail.substring(firstSpace + 1).trimStart() else rawTail
+    return "…" + tail
+}

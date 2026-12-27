@@ -12,7 +12,12 @@ class StreamingTextTest {
         val reasoning = (1..400).joinToString(" ") { "step$it" }
         val preview = tailPreview(reasoning, 100)
         assertTrue(preview.length <= 101)
-        assertEquals("…step400", preview)
+        // The cut lands on a word boundary: the partial first word of the raw
+        // 100-char tail ("p388") is dropped, the rest of the words stay intact.
+        assertEquals(
+            "…" + (389..400).joinToString(" ") { "step$it" },
+            preview
+        )
     }
 
     @Test

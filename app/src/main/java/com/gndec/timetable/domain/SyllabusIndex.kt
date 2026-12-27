@@ -279,9 +279,14 @@ class SyllabusIndex private constructor(
         }
 
         private fun normalize(text: String): String =
+            // Non-alphanumeric characters (punctuation, dashes, line breaks) become
+            // single separators; the characters themselves are glued back WITHOUT
+            // extra spaces — joining the mapped chars with a separator would turn
+            // "physics" into "p h y s i c s" and break every term match.
             text.lowercase()
                 .map { if (it.isLetterOrDigit()) it else ' ' }
-                .joinToString(separator = " ")
+                .toCharArray()
+                .concatToString()
                 .replace(Regex(" +"), " ")
                 .trim()
     }
