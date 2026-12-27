@@ -20,9 +20,18 @@ import com.gndec.timetable.util.Formatters
 
 object NotificationHelper {
 
-    // v2 forces Android to create a fresh channel so existing muted/old channels cannot suppress the bundled sound.
-    const val CHANNEL_REMINDERS = "lecture_reminders_v3"
-    const val CHANNEL_UPDATES = "timetable_updates_v3"
+    // Channel settings (sound included) are immutable once created — updating the
+    // sound below is silently ignored for an existing ID. The suffix is bumped
+    // whenever the sound setup changes, so every install gets fresh channels that
+    // actually carry it; the superseded channels are deleted in [ensureChannels].
+    const val CHANNEL_REMINDERS = "lecture_reminders_v4"
+    const val CHANNEL_UPDATES = "timetable_updates_v4"
+
+    /** Channel IDs created by older releases, removed so they cannot linger muted in the shade. */
+    private val LEGACY_CHANNEL_IDS = listOf(
+        "lecture_reminders", "lecture_reminders_v2", "lecture_reminders_v3",
+        "timetable_updates", "timetable_updates_v2", "timetable_updates_v3"
+    )
     private const val TEST_NOTIFICATION_ID = 190816
     private const val APP_UPDATE_NOTIFICATION_ID = 190817
     const val GROUP_LECTURE_REMINDERS = "gndec_lecture_reminders"
@@ -41,12 +50,26 @@ object NotificationHelper {
         val healthy: Boolean get() = exists && !blocked && !reduced && !silent
     }
 
+    /**
+     * The bundled reminder tone as an update-proof resource URI.
+     *
+     * The URI must use the resource NAME (`android.resource://pkg/raw/name`), never
+     * the numeric resource ID: Android re-assigns resource IDs between builds, and
+     * a channel persists its sound URI forever — so a channel created by an older
+     * build points at an ID that no longer resolves, and notifications post in
+     * complete silence (the URI is non-null, so it even looks healthy). The
+     * name-based URI is looked up in the installed build's current resource table
+     * and therefore survives every update.
+     */
+    private fun lectureSound(context: Context): Uri = Uri.parse(
+        "android.resource://${context.packageName}/raw/" +
+            context.resources.getResourceEntryName(R.raw.lecture_reminder)
+    )
+
     fun ensureChannels(context: Context) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        val sound: Uri = Uri.parse(
-            "android.resource://${context.packageName}/${R.raw.lecture_reminder}"
-        )
+        val sound: Uri = lectureSound(context)
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_NOTIFICATION)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
@@ -75,11 +98,10 @@ object NotificationHelper {
             setShowBadge(true)
         }
         nm.createNotificationChannels(listOf(reminders, updates))
+        // Fresh channels carry the sound; the superseded ones (possibly stale-sounding
+        // or muted by an earlier bug) are dropped from the shade.
+        LEGACY_CHANNEL_IDS.forEach { nm.deleteNotificationChannel(it) }
     }
-
-    private fun lectureSound(context: Context): Uri = Uri.parse(
-        "android.resource://${context.packageName}/${R.raw.lecture_reminder}"
-    )
 
     fun showAnnouncement(context: Context, announcementId: String, title: String, message: String) {
         if (!notificationsEnabled(context)) return
